@@ -1,0 +1,24 @@
+# Action Guardrail policy syntax:
+# - Rules are evaluated from top to bottom and the first matching rule wins.
+# - Conditions are boolean expressions over params and the safe helper functions
+#   is_external_domain(email) and contains(haystack, needle).
+# - Each action is block, require_hitl, or log_and_allow.
+
+rules:
+  - id: bulk-delete-block
+    tool: delete_records
+    condition: "params['record_count'] > 100"
+    action: block
+    reason: "Bulk delete exceeds safe threshold of 100 records"
+  - id: external-email-hitl
+    tool: send_email
+    condition: "is_external_domain(params['to'])"
+    action: require_hitl
+    reason: "Email to an external domain requires human approval"
+  - id: confidential-path-log
+    tool: read_file
+    condition: "contains(params['path'], 'confidential')"
+    action: log_and_allow
+    reason: "Access to a confidential-tagged path is logged for audit"
+
+default_action: log_and_allow
